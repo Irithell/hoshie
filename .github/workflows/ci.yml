@@ -1,0 +1,85 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Install ffmpeg (mp4 and webp card tests)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg shellcheck
+
+      - name: Check formatting
+        run: |
+          unformatted=$(gofmt -l .)
+          if [ -n "$unformatted" ]; then
+            echo "Unformatted Go files:"
+            echo "$unformatted"
+            exit 1
+          fi
+
+      - name: Check go.mod tidy
+        run: |
+          go mod tidy
+          git diff --exit-code go.mod go.sum
+
+      - name: Run go vet
+        run: go vet ./...
+
+      - name: Run tests with the race detector
+        run: go test -race ./...
+
+      - name: Check shell scripts
+        run: |
+          sh -n install.sh scripts/*.sh
+          shellcheck -s sh install.sh scripts/test_install.sh scripts/build_release.sh
+
+      - name: Run install script tests
+        run: |
+          sh scripts/test_install.sh
+          bash scripts/test_install.sh
+
+      - name: Build every release target (CGO disabled)
+        run: |
+          for target in linux/amd64 linux/arm64 android/arm64 windows/amd64 darwin/arm64; do
+            CGO_ENABLED=0 GOOS="${target%/*}" GOARCH="${target#*/}" go build -o /dev/null ./cmd/hoshie
+          done
+
+  test-cross-platform:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Run tests
+        run: go test ./...
+
+      - name: Run install script tests (macOS)
+        if: runner.os == 'macOS'
+        run: sh scripts/test_install.sh

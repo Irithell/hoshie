@@ -1,0 +1,19 @@
+# Binaries and build artifacts
+/dist/
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+/hoshie
+
+# Test and coverage artifacts
+*.test
+*.out
+coverage.txt
+
+# Local data and temporary files
+*.pak
+*.tmp
+.DS_Store
+Thumbs.db
