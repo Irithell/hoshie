@@ -10,7 +10,15 @@ work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 fails=0
 pass() { printf '  ok    %s\n' "$1"; }
-fail() { printf '  FAIL  %s\n' "$1"; fails=$((fails + 1)); }
+# fail <message> [run name]: also prints that run's output and install directory, to debug CI failures.
+fail() {
+  printf '  FAIL  %s\n' "$1"
+  fails=$((fails + 1))
+  if [ -n "${2:-}" ]; then
+    sed 's/^/        /' "$work/$2.log" 2>/dev/null || true
+    ls -la "$work/$2" 2>/dev/null | sed 's/^/        /' || true
+  fi
+}
 
 # Fixtures: fake binaries print their own name, the pack is plain text, checksums cover everything.
 release="$work/release"
@@ -58,12 +66,11 @@ if run arm Linux aarch64 && installed arm linux-arm64; then pass "linux arm64"; 
 if run mac Darwin arm64 && installed mac darwin-arm64; then pass "darwin arm64"; else fail "darwin arm64"; fi
 
 mkdir -p "$work/prefix/bin"
-if env UNAME_O=Android PREFIX="$work/prefix" sh -c '
-  env PATH="'"$stubs"':$PATH" FIXTURES="'"$release"'" UNAME_S=Linux UNAME_M=aarch64 HOME="'"$work"'/home-termux" \
-    sh "'"$SCRIPT"'" > "'"$work"'/termux.log" 2>&1' &&
+# Termux: uname -o says Android and no install directory is given, so $PREFIX/bin is used.
+if run termux Linux aarch64 UNAME_O=Android PREFIX="$work/prefix" HOSHIE_INSTALL_DIR= &&
   [ "$("$work/prefix/bin/hoshie")" = hoshie-android-arm64 ]; then
   pass "Termux gets android-arm64 in \$PREFIX/bin"
-else fail "Termux install (see termux.log)"; fi
+else fail "Termux install" termux; fi
 
 if run home Linux x86_64 HOSHIE_INSTALL_DIR= && [ -x "$work/home-home/.local/bin/hoshie" ]; then pass "default directory is ~/.local/bin"; else fail "default directory"; fi
 
@@ -99,6 +106,10 @@ else fail "pack missing from checksums"; fi
 
 if run again Linux x86_64 && run again Linux x86_64 && installed again linux-amd64 && [ -z "$(find "$work/again" -name '.*.new')" ]; then
   pass "reinstall over an existing install, no temporary files left"
-else fail "reinstall"; fi
+else fail "reinstall" again; fi
 
-[ "$fails" -eq 0 ] && printf 'all install.sh tests passed\n' || { printf '%s install.sh tests failed\n' "$fails"; exit 1; }
+if [ "$fails" -ne 0 ]; then
+  printf '%s install.sh tests failed\n' "$fails"
+  exit 1
+fi
+printf 'all install.sh tests passed\n'

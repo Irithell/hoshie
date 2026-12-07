@@ -4,3 +4,4 @@
 *.otf binary
 *.png binary
 *.pak binary
+*.sql text eol=lf
