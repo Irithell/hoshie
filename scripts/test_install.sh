@@ -16,7 +16,7 @@ fail() {
   fails=$((fails + 1))
   if [ -n "${2:-}" ]; then
     sed 's/^/        /' "$work/$2.log" 2>/dev/null || true
-    ls -la "$work/$2" 2>/dev/null | sed 's/^/        /' || true
+    find "$work/$2" 2>/dev/null | sed 's/^/        /' || true
   fi
 }
 
@@ -50,11 +50,12 @@ case "$1" in -s) echo "$UNAME_S" ;; -m) echo "$UNAME_M" ;; -o) echo "${UNAME_O:-
 EOF
 chmod +x "$stubs/curl" "$stubs/uname"
 
-# run <name> <uname -s> <uname -m> [VAR=value ...]: runs install.sh into $work/<name>, output in $work/<name>.log
+# run <name> <uname -s> <uname -m> [VAR=value ...]: runs install.sh into $work/<name>, output in $work/<name>.log.
+# Variables go as arguments: in some POSIX shells (bash 3.2 on macOS) VAR=x in front of a function call stays set.
 run() {
   name="$1" s="$2" m="$3"
   shift 3
-  env PATH="$stubs:$PATH" FIXTURES="${FIXTURES:-$release}" UNAME_S="$s" UNAME_M="$m" HOME="$work/home-$name" \
+  env PATH="$stubs:$PATH" FIXTURES="$release" UNAME_S="$s" UNAME_M="$m" HOME="$work/home-$name" \
     HOSHIE_INSTALL_DIR="$work/$name" "$@" sh "$SCRIPT" > "$work/$name.log" 2>&1
 }
 installed() { [ "$("$work/$1/hoshie")" = "hoshie-$2" ] && [ "$(cat "$work/$1/hoshie-fonts.pak")" = pak ]; }
@@ -85,7 +86,7 @@ printf 'tampered\n' >> "$bad/hoshie-linux-amd64"
 mkdir -p "$work/keep"
 printf 'old\n' > "$work/keep/hoshie"
 printf 'oldpak\n' > "$work/keep/hoshie-fonts.pak"
-if ! FIXTURES="$bad" run keep Linux x86_64 && grep -q 'checksum mismatch for hoshie-linux-amd64' "$work/keep.log" &&
+if ! run keep Linux x86_64 FIXTURES="$bad" && grep -q 'checksum mismatch for hoshie-linux-amd64' "$work/keep.log" &&
   [ "$(cat "$work/keep/hoshie")" = old ] && [ "$(cat "$work/keep/hoshie-fonts.pak")" = oldpak ]; then
   pass "checksum mismatch fails and keeps the installed files"
 else fail "checksum mismatch"; fi
@@ -93,14 +94,14 @@ else fail "checksum mismatch"; fi
 nopak="$work/nopak"
 cp -r "$release" "$nopak"
 rm "$nopak/hoshie-fonts.pak"
-if ! FIXTURES="$nopak" run nopak Linux x86_64 && grep -q 'could not download hoshie-fonts.pak' "$work/nopak.log" && [ ! -e "$work/nopak/hoshie" ]; then
+if ! run nopak Linux x86_64 FIXTURES="$nopak" && grep -q 'could not download hoshie-fonts.pak' "$work/nopak.log" && [ ! -e "$work/nopak/hoshie" ]; then
   pass "missing pack fails without installing the binary"
 else fail "missing pack"; fi
 
 nosum="$work/nosum"
 cp -r "$release" "$nosum"
 grep -v 'hoshie-fonts.pak' "$release/checksums.sha256" > "$nosum/checksums.sha256"
-if ! FIXTURES="$nosum" run nosum Linux x86_64 && grep -q 'no checksum for hoshie-fonts.pak' "$work/nosum.log" && [ ! -e "$work/nosum/hoshie" ]; then
+if ! run nosum Linux x86_64 FIXTURES="$nosum" && grep -q 'no checksum for hoshie-fonts.pak' "$work/nosum.log" && [ ! -e "$work/nosum/hoshie" ]; then
   pass "pack missing from checksums.sha256 is refused"
 else fail "pack missing from checksums"; fi
 

@@ -96,9 +96,9 @@ mv -f "$dir/.hoshie.new" "$dir/hoshie"
 
 printf 'Installed hoshie and %s in %s\n' "$PAK" "$dir"
 "$dir/hoshie" version 2>/dev/null || true
+# shellcheck disable=SC2016 # $PATH is printed for the user to paste, not expanded here
 case ":$PATH:" in
   *":$dir:"*) ;;
-  # shellcheck disable=SC2016 # $PATH is printed for the user to paste, not expanded here
   *) printf 'Add %s to your PATH:\n  export PATH="%s:$PATH"\n' "$dir" "$dir" ;;
 esac
 if ! command -v ffmpeg >/dev/null 2>&1; then
