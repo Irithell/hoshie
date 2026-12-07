@@ -5,3 +5,4 @@
 *.png binary
 *.pak binary
 *.sql text eol=lf
+*.gif binary

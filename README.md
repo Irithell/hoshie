@@ -20,6 +20,16 @@
   <b>Character collection game engine and animated card renderer, as one static binary.</b>
 </p>
 
+<p align="center">
+  <img src="assets/readme/common.gif" width="150" alt="Common card" />
+  <img src="assets/readme/rare.gif" width="150" alt="Rare card" />
+  <img src="assets/readme/epic.gif" width="150" alt="Epic card" />
+  <img src="assets/readme/legendary.gif" width="150" alt="Legendary card" />
+  <img src="assets/readme/mythic.gif" width="150" alt="Mythic card" />
+</p>
+
+<p align="center"><sub>One card per rarity, rendered by <code>hoshie card --format gif</code>. Characters and artwork are original examples.</sub></p>
+
 `hoshie` runs the rules of a character collection game (rolls, claims, harems, the lumas currency, wishlists, trades, group administration) on a SQLite database and renders animated character cards. Every command prints JSON, so chat bots in any language can call it per command or keep it running as a stdio worker.
 
 ---
